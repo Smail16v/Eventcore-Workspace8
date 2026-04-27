@@ -1,0 +1,139 @@
+
+// ===============================================================================
+// FIREBASE SECURITY RULES
+// Eventcore Intelligence Hub V2
+// ===============================================================================
+
+// -------------------------------------------------------------------------------
+// STORAGE RULES
+// -------------------------------------------------------------------------------
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper to check Auth
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Allow authenticated users to manage project CSVs (Schema and Responses)
+    match /project_CSVs/{allPaths=**} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Allow authenticated users to manage project branding assets (Logos)
+    match /project_assets/{allPaths=**} {
+      allow read, write: if isSignedIn();
+    }
+  }
+}
+
+// -------------------------------------------------------------------------------
+// FIRESTORE DATABASE RULES
+// -------------------------------------------------------------------------------
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isSuperAdmin() {
+      return isSignedIn() && 
+             getUserData().get('accessLevel', '') == 'super-admin';
+    }
+    
+    function isAdmin() {
+      let level = getUserData().get('accessLevel', '');
+      return isSignedIn() && 
+             (level == 'all' || level == 'super-admin');
+    }
+    
+    function hasProjectAccess(projectId) {
+      let data = getUserData();
+      let level = data.get('accessLevel', '');
+      return level == 'all' || 
+             level == 'super-admin' || 
+             (data.get('accessLevel', []) is list && projectId in data.accessLevel);
+    }
+
+    // --- Collection Rules ---
+
+    // History Logs: Complete audit trail of workspace changes
+    // Accessible by Admins and Super Admins per workflow requirements
+    match /history_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn();
+    }
+
+    // Activity Logs: System-wide interaction records
+    // Restricted to Super Admin tier for system oversight
+    match /activity_logs/{logId} {
+      allow read: if isSuperAdmin();
+      allow create: if isSignedIn();
+    }
+
+    // Workspace Settings: Shared state for the Comparison Table
+    match /workspace_settings/{document} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Global Canonical Index (Standardized Benchmarks)
+    match /canonical_index/{keyId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Users: Owner logic and admin management
+    match /users/{userId} {
+      allow read, update, delete: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Projects: Strict ownership and access list control
+    match /projects/{projectId} {
+      allow create: if isSignedIn();
+      
+      allow read: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || 
+        hasProjectAccess(projectId)
+      );
+      
+      allow update, delete: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || 
+        isAdmin()
+      );
+
+      // Sub-collection: Text Analysis
+      match /text_analysis/{questionId} {
+        allow read, write: if isSignedIn() && (
+          get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid ||
+          hasProjectAccess(projectId)
+        );
+      }
+    }
+
+    // Global ZipCodeData: Shared Knowledge Base
+    // UPDATED: Write access granted to all signed-in users.
+    // This allows the "Geo Intelligence" service to cache new locations found 
+    // in any user's project upload, benefiting the entire ecosystem.
+    match /ZipCodeData/{zipId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
+
+    // Comparison Projects: User's saved comparison states
+    match /comparison_projects/{projectId} {
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow read, update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow list: if isSignedIn() && request.query.limit <= 100 && request.auth.uid != null;
+    }
+  }
+}

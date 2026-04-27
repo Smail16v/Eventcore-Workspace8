@@ -1,0 +1,28 @@
+Eventcore Workspace - Architecture Breakdown
+
+This note details the specific files involved in rendering the Project Workspace and the Project Cards within the application.
+
+1. Where the Project Cards Reside (The UI Component)
+File: components/ProjectCard.tsx
+- This file contains the actual code for the visual card component.
+- It handles the rendering logic for both "Grid Mode" (the large square card) and "List Mode" (the horizontal row).
+- It calculates and displays the snapshot metrics (e.g., "45% Online", "Avg Duration") based on the props passed to it.
+- It manages the visual "New" and "Updated" badges.
+
+2. Where the Workspace is Constructed (The Parent Container)
+File: App.tsx
+- This is the main controller for the workspace view.
+- It handles fetching the raw project data from the database (Firestore).
+- It implements the "Folder View" logic, Search filtering, and Grouping (e.g., Group by Year/Promoter).
+- It performs the mapping loop that renders a <ProjectCard /> for every project found in the data.
+
+3. Data Definitions (The Contract)
+File: types.ts
+- Specifically, the `Project` interface defined here dictates the structure of the data.
+- It defines properties like `name`, `logoUrl`, `metrics`, and `venue` that the ProjectCard expects to receive.
+
+Summary of Data Flow:
+1. App.tsx fetches data.
+2. App.tsx filters and groups the data.
+3. App.tsx passes individual project data objects (defined in types.ts) into components/ProjectCard.tsx.
+4. components/ProjectCard.tsx renders the visual element.

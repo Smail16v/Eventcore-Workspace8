@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores user profiles, authentication metadata, and platform permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Immutable Auth ID" },
+        "email": { "type": "string", "format": "email", "description": "User email" },
+        "fullName": { "type": "string", "description": "Display name" },
+        "companyName": { "type": "string", "description": "Organization" },
+        "accessLevel": { "type": ["string", "array"], "description": "'all', 'super-admin', or array of project IDs" },
+        "showPII": { "type": "boolean", "description": "Permission to view PII" },
+        "createdAt": { "type": "number", "description": "Timestamp" },
+        "lastVisit": { "type": "number", "description": "Timestamp of last login" },
+        "hiddenQuestions": { "type": "object", "description": "projectId -> array of hidden Question IDs" },
+        "allowedExports": { "type": "array", "items": { "type": "string" }, "description": "Array of project IDs where the user has permission to export reports" },
+        "viewPermissions": { "type": "object", "description": "Record<string, { topline: boolean, executive: boolean, raw: boolean }>" }
+      },
+      "required": ["uid", "email", "fullName", "companyName", "accessLevel", "showPII", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "The core entity representing an event or survey hub.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "venue": { "type": "string" },
+        "location": { "type": "string" },
+        "country": { "type": "string" },
+        "dates": { "type": "string" },
+        "year": { "type": "string" },
+        "promoter": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "schemaUrl": { "type": "string" },
+        "responsesUrl": { "type": "string" },
+        "schemaSize": { "type": "number" },
+        "responsesSize": { "type": "number" },
+        "metrics": { "type": "object" },
+        "prizeInfo": { "type": "string" },
+        "meansTable": { "type": "object" },
+        "canonicalMapping": { "type": "object" },
+        "executiveSummary": { "type": "string" },
+        "executiveSummaryPrompt": { "type": "string" },
+        "executiveSummaryImage": { "type": "string" },
+        "additionalExecutiveImages": { "type": "array", "items": { "type": "string" } },
+        "executiveSummaryHistory": { "type": "array" },
+        "prizeMapping": { "type": "object" },
+        "layoutConfig": { "type": "object" },
+        "qualtricsSurveyId": { "type": "string" },
+        "lastSyncedAt": { "type": "number" },
+        "eventType": { "type": "string", "enum": ["Golf", "Concert", "Fair", "Conference", "Other"] }
+      },
+      "required": ["name", "venue", "location", "dates", "year", "promoter"]
+    },
+    "TextAnalysis": {
+      "title": "TextAnalysis",
+      "description": "Stores AI-generated insights for open-ended questions.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "summary": { "type": "string" },
+        "structuredSummary": { "type": "object" },
+        "themes": { "type": "array" },
+        "sentiment": { "type": "object" },
+        "geoResults": { "type": "object" },
+        "savedAt": { "type": "number" }
+      }
+    },
+    "ZipCodeData": {
+      "title": "ZipCodeData",
+      "description": "A global, shared knowledge base for geographic normalization.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "city": { "type": "string" },
+        "region": { "type": "string" },
+        "province": { "type": "string" },
+        "country": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "source": { "type": "string" },
+        "lastUpdated": { "type": "string" }
+      },
+      "required": ["id", "city", "country", "lat", "lng"]
+    },
+    "CanonicalIndex": {
+      "title": "CanonicalIndex",
+      "description": "The master registry of standard metric definitions used for cross-project comparisons.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "category": { "type": "string" },
+        "expectedType": { "type": "string", "enum": ["mean", "nps", "percentage", "text", "currency"] },
+        "description": { "type": "string" },
+        "ruleConfig": { "type": "object" },
+        "blueprint": { "type": "object" }
+      },
+      "required": ["id", "label", "category", "expectedType"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Stores global application state shared across users.",
+      "type": "object",
+      "properties": {
+        "visibleProjectIds": { "type": "array", "items": { "type": "string" } },
+        "projectFilters": { "type": "object" },
+        "lastUpdatedBy": { "type": "string" },
+        "lastUpdatedAt": { "type": "number" }
+      }
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit trail for actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "actionType": { "type": "string" },
+        "description": { "type": "string" },
+        "user": { "type": "string" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" }
+      },
+      "required": ["timestamp", "actionType", "description", "user", "userId"]
+    },
+    "IconMapping": {
+      "title": "IconMapping",
+      "description": "Icon mappings for keywords.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "keyword": { "type": "string" },
+        "iconUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["keyword", "iconUrl", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "User profiles"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "Projects"
+    },
+    "/projects/{projectId}/text_analysis/{questionId}": {
+      "schema": { "$ref": "TextAnalysis" },
+      "description": "Text analysis for a project's question"
+    },
+    "/ZipCodeData/{zipId}": {
+      "schema": { "$ref": "ZipCodeData" },
+      "description": "Zip code data"
+    },
+    "/canonical_index/{metricId}": {
+      "schema": { "$ref": "CanonicalIndex" },
+      "description": "Canonical index"
+    },
+    "/workspace_settings/{settingId}": {
+      "schema": { "$ref": "WorkspaceSettings" },
+      "description": "Workspace settings"
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "ActivityLog" },
+      "description": "Activity logs"
+    },
+    "/icon_mappings/{mappingId}": {
+      "schema": { "$ref": "IconMapping" },
+      "description": "Icon mappings"
+    }
+  }
+}
